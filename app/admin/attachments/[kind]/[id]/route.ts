@@ -1,10 +1,12 @@
+import { isAttachmentKind } from "@/lib/erp/attachment-rules";
 import { requireAdmin } from "@/lib/erp/auth";
 import { getAttachmentRecord } from "@/lib/erp/data/attachments";
 import { parseId } from "@/lib/erp/form";
 import { getAttachment } from "@/lib/erp/storage";
 
 /*
- * Serves one expense attachment to a signed-in admin.
+ * Serves one attachment to a signed-in admin: /admin/attachments/invoice/12
+ * or /admin/attachments/expense/7.
  *
  * The bucket is private, so this route is the only way in and the session is
  * checked before anything is fetched. requireAdmin() redirects when there is
@@ -19,11 +21,12 @@ import { getAttachment } from "@/lib/erp/storage";
  *     than the stored type.
  *   - a sandbox CSP that permits nothing, as a last line of defence.
  */
-export async function GET(_request: Request, { params }: RouteContext<"/admin/attachments/[id]">) {
+export async function GET(_request: Request, { params }: RouteContext<"/admin/attachments/[kind]/[id]">) {
   await requireAdmin();
 
-  const id = parseId((await params).id);
-  const record = id ? await getAttachmentRecord(id) : null;
+  const { kind, id: rawId } = await params;
+  const id = parseId(rawId);
+  const record = isAttachmentKind(kind) && id ? await getAttachmentRecord(kind, id) : null;
   if (!record) return new Response("Not found", { status: 404 });
 
   const file = await getAttachment(record.storagePath);

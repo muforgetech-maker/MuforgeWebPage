@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { saveExpense } from "@/app/admin/_actions/expenses";
+import { DocumentsSection, useDocumentUploads } from "@/components/erp/document-uploads";
 import { FormMessage, FormSection, SelectField, TextAreaField, TextField } from "@/components/erp/fields";
 import { useActionForm } from "@/components/erp/use-action-form";
 import type { Expense } from "@/lib/erp/data/expenses";
@@ -19,7 +20,12 @@ export function ExpenseForm({
   methods: readonly string[];
   today: string;
 }) {
-  const { state, pending, formProps, errorFor } = useActionForm(saveExpense.bind(null, expense?.id ?? null));
+  // A new expense takes its receipts here; a saved one manages them in the
+  // receipts panel on its own page.
+  const receipts = useDocumentUploads("expense");
+  const { state, pending, formProps, errorFor } = useActionForm(saveExpense.bind(null, expense?.id ?? null), {
+    beforeSubmit: expense ? undefined : receipts.uploadAll,
+  });
 
   return (
     <form {...formProps} className="grid gap-5">
@@ -100,6 +106,14 @@ export function ExpenseForm({
           wrapperClassName="sm:col-span-2"
         />
       </FormSection>
+
+      {!expense && (
+        <DocumentsSection
+          uploads={receipts}
+          title="Receipts"
+          hint="Keep the bill with the expense. JPG, PNG, WEBP or PDF, up to 10 MB each."
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className="erp-button" disabled={pending}>

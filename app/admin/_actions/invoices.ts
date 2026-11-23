@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/erp/auth";
+import { claimFormUploads } from "@/lib/erp/data/attachments";
 import { getClient } from "@/lib/erp/data/clients";
 import {
   createInvoice,
@@ -143,8 +144,12 @@ export async function saveInvoice(
     throw error;
   }
 
+  // Documents picked in the editor were uploaded before this ran; record
+  // them now that the invoice exists. The invoice page says if any failed.
+  const unattached = await claimFormUploads(admin.id, "invoice", id, form.raw("uploads"));
+
   refresh();
-  redirect(`/admin/invoices/${id}`);
+  redirect(`/admin/invoices/${id}${unattached ? `?unattached=${unattached}` : ""}`);
 }
 
 /** Wraps a mutation that may refuse with a domain error. */

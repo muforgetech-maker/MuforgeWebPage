@@ -11,8 +11,10 @@ import {
 import { ActionButton } from "@/components/erp/action-button";
 import { InvoiceDocument } from "@/components/erp/invoice-document";
 import { InvoiceStatusBadge } from "@/components/erp/invoice-table";
-import { Money, PageHeader } from "@/components/erp/ui";
+import { AttachmentPanel } from "@/components/erp/document-uploads";
+import { Money, PageHeader, UnattachedNotice, unattachedCount } from "@/components/erp/ui";
 import { requireAdmin } from "@/lib/erp/auth";
+import { listAttachments } from "@/lib/erp/data/attachments";
 import { getInvoice, isEditable } from "@/lib/erp/data/invoices";
 import { paymentMethods } from "@/lib/erp/data/payments";
 import { daysBetween, formatDate, formatTimestamp, todayIST } from "@/lib/erp/dates";
@@ -34,9 +36,11 @@ export async function generateMetadata({ params }: PageProps<"/admin/invoices/[i
   return { title: invoice?.number ?? "Draft invoice" };
 }
 
-export default async function InvoicePage({ params }: PageProps<"/admin/invoices/[id]">) {
+export default async function InvoicePage({ params, searchParams }: PageProps<"/admin/invoices/[id]">) {
   const invoice = await loadInvoice(params);
   if (!invoice) notFound();
+  const documents = await listAttachments("invoice", invoice.id);
+  const unattached = unattachedCount((await searchParams).unattached);
 
   const today = todayIST();
   const editable = isEditable(invoice);
@@ -82,7 +86,7 @@ export default async function InvoicePage({ params }: PageProps<"/admin/invoices
               <ActionButton
                 action={deleteDraftAction.bind(null, invoice.id)}
                 className="erp-button-danger"
-                confirmMessage="Delete this draft? This can’t be undone."
+                confirmMessage="Delete this draft and any documents attached to it? This can’t be undone."
               >
                 <Trash2 size={16} aria-hidden="true" />
                 Delete
@@ -91,6 +95,8 @@ export default async function InvoicePage({ params }: PageProps<"/admin/invoices
           </>
         }
       />
+
+      <UnattachedNotice count={unattached} where="Documents" />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start print:block">
         <InvoiceDocument invoice={invoice} />
@@ -169,6 +175,14 @@ export default async function InvoicePage({ params }: PageProps<"/admin/invoices
               </ul>
             </section>
           )}
+
+          <AttachmentPanel
+            kind="invoice"
+            ownerId={invoice.id}
+            attachments={documents}
+            title={`Documents${documents.length ? ` (${documents.length})` : ""}`}
+            hint="Purchase order, work order, proof of delivery. Kept with the invoice; not printed on it."
+          />
 
           <section className="erp-card p-5 text-sm">
             <h2 className="text-sm font-semibold text-text">History</h2>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleAlert } from "lucide-react";
 import { formatINR } from "@/lib/erp/money";
 
 /* Small presentational pieces shared by every ERP page. Server-safe. */
@@ -134,4 +134,30 @@ export function DetailRow({ label, children }: { label: string; children: ReactN
       <dd className="min-w-0 break-words text-text">{children}</dd>
     </div>
   );
+}
+
+/**
+ * Shown after a save whose record was created but some of whose files could
+ * not be attached (read from ?unattached=N), pointing at where to retry.
+ */
+export function UnattachedNotice({ count, where }: { count: number; where: string }) {
+  if (!count) return null;
+  return (
+    <div
+      role="alert"
+      className="mb-5 flex items-start gap-2 rounded-card border border-danger/30 bg-danger-wash px-4 py-3 text-sm text-text print:hidden"
+    >
+      <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-danger" />
+      <p>
+        Saved, but {count} file{count === 1 ? "" : "s"} could not be attached. Add{" "}
+        {count === 1 ? "it" : "them"} again in the {where} panel.
+      </p>
+    </div>
+  );
+}
+
+/** Reads ?unattached=N safely: a small positive whole number, or 0. */
+export function unattachedCount(value: string | string[] | undefined) {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(n) && n > 0 && n <= 100 ? n : 0;
 }

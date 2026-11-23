@@ -275,7 +275,12 @@ export async function audit(
   );
 }
 
-/** Table names in dependency order, used by the backup download. */
+/**
+ * Table names in dependency order, used by the backup download: every table
+ * appears after the tables it refers to. Add new tables here, or the backup
+ * silently leaves them out. pending_uploads is deliberately absent: it only
+ * holds uploads that were never saved, and is emptied within a day.
+ */
 export const TABLES = [
   "settings",
   "users",
@@ -283,7 +288,12 @@ export const TABLES = [
   "invoice_sequences",
   "invoices",
   "invoice_items",
+  "invoice_attachments",
   "payments",
+  "challan_sequences",
+  "delivery_challans",
+  "delivery_challan_items",
   "expenses",
+  "expense_attachments",
   "audit_log",
 ] as const;

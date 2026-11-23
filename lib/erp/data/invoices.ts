@@ -8,6 +8,7 @@ import {
   type LineInput,
   type TaxMode,
 } from "@/lib/erp/invoice-calc";
+import { removeStoredFiles, storagePathsFor } from "@/lib/erp/data/attachments";
 import { getClient } from "@/lib/erp/data/clients";
 import { getSettings, type Settings } from "@/lib/erp/data/settings";
 
@@ -537,15 +538,20 @@ export async function voidInvoice(userId: number, id: number, reason: string) {
 }
 
 export async function deleteDraft(userId: number, id: number) {
-  await transaction(async () => {
+  const files = await transaction(async () => {
     const invoice = await getInvoice(id);
     if (!invoice) throw new InvoiceError("Invoice not found.");
     if (invoice.status !== "draft") {
       throw new InvoiceError("Issued invoices can’t be deleted; void them instead.");
     }
+    // Read before the delete: the attachment rows cascade away, the files do not.
+    const paths = await storagePathsFor("invoice", id);
     await run("DELETE FROM invoices WHERE id = ?", id);
     await audit(userId, "delete", "invoice", id, "Draft deleted");
+    return paths;
   });
+  // After the commit, so a rolled-back delete never loses a file.
+  await removeStoredFiles(files);
 }
 
 /** Copies an invoice's client and lines into a new draft dated today. */

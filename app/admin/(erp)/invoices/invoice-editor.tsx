@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LoaderCircle, Plus, Send, Trash2, UserPlus } from "lucide-react";
+import { DocumentsSection, useDocumentUploads } from "@/components/erp/document-uploads";
 import { FormMessage, SelectField, TextAreaField, TextField } from "@/components/erp/fields";
 import { useActionForm } from "@/components/erp/use-action-form";
 import { addDays, daysBetween, isValidISODate } from "@/lib/erp/dates";
@@ -62,7 +63,12 @@ export function InvoiceEditor({
   mode: "create" | "draft" | "issued";
   cancelHref: string;
 }) {
-  const { state, pending, formProps, errorFor } = useActionForm(action);
+  // Documents picked here upload when the form is submitted, before the
+  // save runs; the save then records them against the invoice.
+  const documents = useDocumentUploads("invoice");
+  const { state, pending, formProps, errorFor } = useActionForm(action, {
+    beforeSubmit: documents.uploadAll,
+  });
   const [clientId, setClientId] = useState(initial.clientId);
   const [placeOfSupply, setPlaceOfSupply] = useState(initial.placeOfSupply);
   const [issueDate, setIssueDate] = useState(initial.issueDate);
@@ -424,6 +430,16 @@ export function InvoiceEditor({
           </dl>
         </div>
       </section>
+
+      <DocumentsSection
+        uploads={documents}
+        title="Documents"
+        hint={
+          mode === "create"
+            ? "Keep the client’s purchase order, work order or proof of delivery with this invoice. JPG, PNG, WEBP or PDF, up to 10 MB each. Kept privately with the invoice; never printed on it."
+            : "Add more documents to this invoice. Ones already attached are listed, and can be removed, on the invoice page."
+        }
+      />
 
       {/* Notes and terms */}
       <section className="erp-card grid gap-4 p-5 sm:p-6 md:grid-cols-2">

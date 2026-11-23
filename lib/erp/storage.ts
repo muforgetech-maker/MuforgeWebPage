@@ -1,4 +1,5 @@
 import "server-only";
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "@/lib/erp/attachment-rules";
 import { databaseUrl } from "@/lib/erp/db";
 
 /*
@@ -8,27 +9,15 @@ import { databaseUrl } from "@/lib/erp/db";
  * Files are never served from Supabase directly. The bucket is private and
  * every download goes through an authenticated route in the ERP, so a
  * receipt cannot be reached by anyone who merely guesses its URL.
+ *
+ * Uploads go the other way round: the browser sends the file straight to
+ * Storage with a signed upload URL issued here, so file bytes never pass
+ * through a Server Action or a Vercel function, both of which cap request
+ * bodies far below the 10 MB a scanned document can need.
  */
 
+/** One private bucket holds both kinds: expenses/… and invoices/… paths. */
 export const ATTACHMENT_BUCKET = "expense-attachments";
-
-/** 10 MB: a photographed bill or a scanned PDF, with room to spare. */
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-
-/*
- * Deliberately no SVG. It is an image to a person but a script host to a
- * browser, and these files are served from the ERP's own origin.
- */
-export const ALLOWED_ATTACHMENT_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "application/pdf": "pdf",
-};
-
-export function isImageType(contentType: string) {
-  return contentType.startsWith("image/");
-}
 
 /**
  * The project's API origin.
@@ -97,23 +86,47 @@ export async function ensureAttachmentBucket() {
   return "created";
 }
 
-export async function putAttachment(path: string, body: ArrayBuffer, contentType: string) {
+/**
+ * A URL the browser can upload one file to, without any other credential.
+ *
+ * Supabase returns a path relative to /storage/v1 carrying a token that is
+ * valid for two hours and good for exactly this object path. No upsert is
+ * requested, so an upload can never replace a file that is already there.
+ */
+export async function createSignedUploadUrl(path: string) {
   const response = await fetch(
-    `${supabaseUrl()}/storage/v1/object/${ATTACHMENT_BUCKET}/${encodeURI(path)}`,
+    `${supabaseUrl()}/storage/v1/object/upload/sign/${ATTACHMENT_BUCKET}/${encodeURI(path)}`,
     {
       method: "POST",
-      headers: {
-        ...authHeaders(),
-        "content-type": contentType,
-        // Never silently replace a file: every path carries a fresh id.
-        "x-upsert": "false",
-      },
-      body,
+      headers: { ...authHeaders(), "content-type": "application/json" },
+      body: "{}",
+      cache: "no-store",
     },
   );
   if (!response.ok) {
-    throw new Error(`Upload failed: ${response.status} ${await response.text()}`);
+    throw new Error(`Could not authorise the upload: ${response.status} ${await response.text()}`);
   }
+  const data = (await response.json()) as { url?: unknown };
+  if (typeof data.url !== "string" || !data.url.includes("token=")) {
+    throw new Error("Storage did not return a signed upload URL.");
+  }
+  return `${supabaseUrl()}/storage/v1${data.url}`;
+}
+
+/**
+ * The size and type Storage actually holds for a path, or null if nothing
+ * is there. A HEAD request, so the file itself is not downloaded. The server
+ * trusts these, never what the browser said it was uploading.
+ */
+export async function statAttachment(path: string) {
+  const response = await fetch(
+    `${supabaseUrl()}/storage/v1/object/${ATTACHMENT_BUCKET}/${encodeURI(path)}`,
+    { method: "HEAD", headers: authHeaders(), cache: "no-store" },
+  );
+  if (!response.ok) return null;
+  const size = Number(response.headers.get("content-length"));
+  const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  return { size: Number.isFinite(size) ? size : 0, contentType };
 }
 
 export async function getAttachment(path: string) {

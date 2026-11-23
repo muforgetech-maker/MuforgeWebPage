@@ -1,4 +1,5 @@
 import "server-only";
+import { removeStoredFiles, storagePathsFor } from "@/lib/erp/data/attachments";
 import { all, audit, insert, one, run, transaction } from "@/lib/erp/db";
 import { formatINR } from "@/lib/erp/money";
 
@@ -99,11 +100,16 @@ export async function updateExpense(userId: number, id: number, input: ExpenseIn
 }
 
 export async function deleteExpense(userId: number, id: number) {
-  await transaction(async () => {
+  const files = await transaction(async () => {
     const expense = await getExpense(id);
+    // Read before the delete: the receipt rows cascade away, the files do not.
+    const paths = await storagePathsFor("expense", id);
     await run("DELETE FROM expenses WHERE id = ?", id);
     if (expense) {
       await audit(userId, "delete", "expense", id, `${formatINR(expense.amountPaise)} ${expense.description}`);
     }
+    return paths;
   });
+  // After the commit, so a rolled-back delete never loses a file.
+  await removeStoredFiles(files);
 }
