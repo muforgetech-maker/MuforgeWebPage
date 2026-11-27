@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/erp/auth";
 import { listExpenses } from "@/lib/erp/data/expenses";
 import { invoiceRegister } from "@/lib/erp/data/invoices";
 import { listPayments } from "@/lib/erp/data/payments";
+import { exportSapApplicants, readSapFilters } from "@/lib/erp/data/sap-registrations";
 import { todayIST } from "@/lib/erp/dates";
 import { stateName } from "@/lib/erp/gst";
 import { paiseToInput } from "@/lib/erp/money";
@@ -71,6 +72,39 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/exp
         money(e.amountPaise), money(e.gstPaise),
       ]),
     );
+  } else if (kind === "sap-registrations") {
+    // Filtered like the SAP Registrations list, not by accounting period.
+    const yesNo = (value: boolean) => (value ? "Yes" : "No");
+    csv = toCsv(
+      [
+        "Registration no", "Registered at", "Status", "Full name", "Date of birth", "Email", "Mobile",
+        "WhatsApp", "City", "State", "Applicant type", "College", "Degree", "Specialisation",
+        "Year of study", "Expected graduation", "Highest qualification", "Graduation year",
+        "Currently working", "Job title", "Company", "Industry", "Work experience", "Other status",
+        "Programme", "SAP experience", "SAP module", "SAP years", "SAP experience details",
+        "Why SAP", "Training mode", "Batch timing", "Source", "Other source", "Referred by",
+        "Privacy consent", "Terms consent", "Internal notes",
+      ],
+      (await exportSapApplicants(readSapFilters(searchParams))).map((a) => [
+        a.registrationNumber, a.createdAt, a.enrollmentStatus, text(a.fullName), a.dateOfBirth,
+        text(a.email), text(a.phone), text(a.whatsapp), text(a.city), text(a.state), a.applicantCategory,
+        text(a.collegeName), text(a.degree), text(a.specialization), a.currentYear,
+        a.expectedGraduationYear, text(a.highestQualification), a.graduationYear,
+        a.applicantCategory === "Graduate" ? yesNo(a.currentlyWorking) : "", text(a.jobTitle),
+        text(a.companyName), text(a.industry), a.workExperience, text(a.otherStatus), a.courseSelection,
+        a.sapKnowledge, text(a.sapModule), a.sapExperienceYears, text(a.sapExperienceDescription),
+        text(a.learningReason), a.trainingMode, a.batchTiming, a.marketingSource,
+        text(a.otherSourceDescription), text(a.referralName), yesNo(a.privacyConsent),
+        yesNo(a.termsConsent), text(a.adminNotes),
+      ]),
+    );
+    return new Response(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="muforge-sap-registrations-${todayIST()}.csv"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   } else {
     return new Response("Unknown export.", { status: 404 });
   }

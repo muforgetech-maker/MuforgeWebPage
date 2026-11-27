@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -79,7 +80,7 @@ const faqs = [
   {
     question: "How do I enroll?",
     answer:
-      "You can contact us via WhatsApp, email sap@muforge.in, or send an enquiry through the contact page to discuss the intake details.",
+      "Fill in the online registration form. It takes about three minutes and gives you a registration number straight away; our admissions team then contacts you to discuss the intake. You can also reach us on WhatsApp or at sap@muforge.in.",
   },
 ];
 
@@ -114,22 +115,23 @@ export default function SAPTrainingPage() {
               individual learners who want practical business-process knowledge.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/sap-training/register" className="primary-button">
+                Register now
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
               <a
                 href="https://wa.me/919790261693"
                 target="_blank"
                 rel="noreferrer"
-                className="primary-button"
+                className="secondary-button"
               >
-                WhatsApp enrollment
+                WhatsApp us
                 <MessageCircle size={16} aria-hidden="true" />
               </a>
               <a href={sapMailto} className="secondary-button">
-                Email enrollment
+                Email us
                 <Mail size={16} aria-hidden="true" />
               </a>
-              <Link href="/contact" className="secondary-button">
-                Enquire now
-              </Link>
             </div>
             <p className="mt-6 text-sm text-text-muted">
               Our founder took this path himself.{" "}
@@ -249,8 +251,9 @@ export default function SAPTrainingPage() {
             </h2>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/contact" className="primary-button">
-              Send enquiry
+            <Link href="/sap-training/register" className="primary-button">
+              Register now
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <a
               href="https://wa.me/919790261693"

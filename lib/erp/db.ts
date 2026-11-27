@@ -279,7 +279,8 @@ export async function audit(
  * Table names in dependency order, used by the backup download: every table
  * appears after the tables it refers to. Add new tables here, or the backup
  * silently leaves them out. pending_uploads is deliberately absent: it only
- * holds uploads that were never saved, and is emptied within a day.
+ * holds uploads that were never saved, and is emptied within a day. So is
+ * sap_registration_attempts, a rate-limit log cleared after a day.
  */
 export const TABLES = [
   "settings",
@@ -295,5 +296,7 @@ export const TABLES = [
   "delivery_challan_items",
   "expenses",
   "expense_attachments",
+  "sap_registration_sequences",
+  "sap_applicants",
   "audit_log",
 ] as const;

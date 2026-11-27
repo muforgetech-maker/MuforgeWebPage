@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/services",
     "/portfolio",
     "/sap-training",
+    "/sap-training/register",
     "/contact",
   ].map((path) => ({
     url: `${baseUrl}${path}`,

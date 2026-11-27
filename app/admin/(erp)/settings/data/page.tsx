@@ -16,6 +16,7 @@ const entityLinks: Record<string, string> = {
   invoice: "/admin/invoices/",
   client: "/admin/clients/",
   expense: "/admin/expenses/",
+  sap_applicant: "/admin/sap-registrations/",
 };
 
 export default async function DataPage() {
@@ -57,7 +58,7 @@ export default async function DataPage() {
           <tbody>
             {activity.map((row) => {
               const href = row.entityId && entityLinks[row.entity] ? `${entityLinks[row.entity]}${row.entityId}` : null;
-              const label = `${row.action.replace("-", " ")} ${row.entity}`;
+              const label = `${row.action.replace("-", " ")} ${row.entity.replace(/_/g, " ")}`;
               return (
                 <tr key={row.id}>
                   <td className="whitespace-nowrap text-text-muted">{formatTimestamp(row.at)}</td>

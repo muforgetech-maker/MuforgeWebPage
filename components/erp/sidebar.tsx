@@ -8,6 +8,7 @@ import {
   Banknote,
   ChartColumn,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Menu,
   Receipt,
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/admin/payments", label: "Payments", icon: Banknote },
   { href: "/admin/expenses", label: "Expenses", icon: Receipt },
   { href: "/admin/reports", label: "Reports", icon: ChartColumn },
+  { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
