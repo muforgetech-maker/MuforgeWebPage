@@ -4,9 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "node scripts/dev-local.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:check": "node scripts/db-check.mjs",
+    "db:check:local": "node scripts/db-check.mjs --local",
+    "db:local:start": "node scripts/db-local.mjs start",
+    "db:local:stop": "node scripts/db-local.mjs stop",
+    "db:local:reset": "node scripts/db-local.mjs reset"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",

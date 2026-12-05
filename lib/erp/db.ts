@@ -61,20 +61,29 @@ export function databaseLabel() {
   }
 }
 
+/**
+ * TLS settings for the connection. The local Supabase stack (`npm run
+ * dev:local`) listens on this machine without TLS; everything else must
+ * present a certificate we trust.
+ */
+function sslFor(connectionString: string) {
+  const host = new URL(connectionString).hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return false;
+  // Supabase's pooler presents a certificate from their own CA, so that
+  // root is trusted alongside the system ones. Both are offered, so this
+  // keeps working if they move to a publicly trusted certificate.
+  return { ca: [SUPABASE_ROOT_CA_2021, ...rootCertificates], rejectUnauthorized: true };
+}
+
 function open(): Store {
+  const connectionString = databaseUrl();
   const pool = new Pool({
-    connectionString: databaseUrl(),
+    connectionString,
     // The pooler multiplexes for us, so each instance needs very few sockets.
     max: Number(process.env.ERP_DB_POOL_MAX ?? 3),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
-    // Supabase's pooler presents a certificate from their own CA, so that
-    // root is trusted alongside the system ones. Both are offered, so this
-    // keeps working if they move to a publicly trusted certificate.
-    ssl: {
-      ca: [SUPABASE_ROOT_CA_2021, ...rootCertificates],
-      rejectUnauthorized: true,
-    },
+    ssl: sslFor(connectionString),
   });
 
   // A dead socket must never take the process down with it.

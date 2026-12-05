@@ -65,6 +65,20 @@ Use the **transaction pooler**, not the direct connection. Serverless instances 
 
 `DATABASE_URL` contains the database password. It is a server-only variable: never prefix it with `NEXT_PUBLIC_`, and never commit `.env.local`.
 
+**Checking a database.** `npm run db:check` connects to the live database in `.env.local` and reports, without changing anything: which migrations are applied, whether row-level security is on everywhere, whether the private storage bucket exists, how many admin logins there are, whether the Storage API accepts `SUPABASE_SERVICE_ROLE_KEY`, and how many rows each table holds. It exits non-zero if anything needs fixing. Run it after applying a migration. When you add a migration, add a line for it to `MIGRATIONS` in `scripts/db-check.mjs`.
+
+**A local database.** For trying changes without touching real data, the same schema runs on your machine in Docker. It needs Docker Desktop and the Supabase CLI (`npm i -g supabase`).
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:local:start` | Starts Supabase in Docker, applies every migration, and writes its connection details to `.env.local-db` (git-ignored). The first run downloads the images. |
+| `npm run dev:local` | The dev server against the local database. Plain `npm run dev` still uses the live one. |
+| `npm run db:check:local` | The same check, against the local database. |
+| `npm run db:local:reset` | Wipes local data and re-applies every migration from scratch. |
+| `npm run db:local:stop` | Stops the containers. Data is kept for the next start. |
+
+Browse the local data in Supabase Studio at <http://127.0.0.1:54323>; browse the live data in the Supabase dashboard's Table Editor. On the first local sign-in at `/admin`, `ERP_ADMIN_EMAIL` and `ERP_ADMIN_PASSWORD` from `.env.local` create the admin account, as they did for the live database. Local settings are in `supabase/config.toml`.
+
 ### File storage
 
 Invoice documents and expense receipts go to a Supabase Storage bucket called `expense-attachments` (created by `0002_challans_and_attachments.sql`), under `invoices/` and `expenses/` paths. The bucket is **private**: nothing is served from Supabase directly. Every download goes through `/admin/attachments/<invoice|expense>/<id>`, which checks the session first and returns the file with `Content-Disposition: attachment`, `nosniff` and a sandbox CSP, since these bytes were uploaded by a person and are served from the ERP's own origin. SVG is deliberately not an accepted type.
