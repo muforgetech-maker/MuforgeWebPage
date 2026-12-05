@@ -11,6 +11,7 @@ import {
   TermsList,
   TotalsBlock,
 } from "@/components/erp/document-chrome";
+import { FitToPage } from "@/components/erp/fit-to-page";
 import type { ChallanDetail } from "@/lib/erp/data/challans";
 import { formatDate } from "@/lib/erp/dates";
 import { formatAmount, formatQuantity } from "@/lib/erp/money";
@@ -43,7 +44,7 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
   return (
     <article
       aria-label={`Delivery challan ${challan.number ?? "draft"}`}
-      className="relative mx-auto w-full max-w-[52rem] overflow-hidden rounded-card border border-border bg-paper p-6 text-[13px] leading-relaxed text-paper-text shadow-1 sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-6 print:shadow-none"
+      className="paper-document relative mx-auto w-full max-w-[52rem] overflow-hidden rounded-card border border-border bg-paper p-6 text-[13px] leading-relaxed text-paper-text shadow-1 sm:p-10 paper-print:max-w-none paper-print:rounded-none paper-print:border-0 paper-print:p-0 paper-print:text-[12px] paper-print:leading-normal paper-print:shadow-none"
     >
       {watermark && (
         <div
@@ -56,6 +57,7 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
         </div>
       )}
 
+      <FitToPage />
       <div className="relative">
         <DocumentHeader seller={seller} />
 
@@ -84,7 +86,7 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
           ]}
         />
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <section className="mt-8 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] paper-print:mt-4 paper-print:gap-5">
           <PartyBlock title="Consignee" party={billTo} />
           <ServicesPanel seller={seller} />
         </section>
@@ -97,10 +99,10 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
         )}
 
         {/* Items */}
-        <table className="mt-8 w-full border-collapse text-xs">
+        <table className="mt-8 w-full border-collapse text-xs paper-print:mt-4">
           <caption className="sr-only">Items in this consignment</caption>
           <thead>
-            <tr className="bg-paper-brand text-paper-brand-ink">
+            <tr className="bg-paper-brand text-paper-brand-ink paper-print:[&>th]:py-2">
               <th scope="col" className="px-3 py-2.5 text-left font-semibold">
                 S.No
               </th>
@@ -123,7 +125,7 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
           </thead>
           <tbody>
             {challan.items.map((item, index) => (
-              <tr key={item.id} className="border-b border-paper-border align-top">
+              <tr key={item.id} className="border-b border-paper-border align-top paper-print:break-inside-avoid paper-print:[&>td]:py-1.5">
                 <td className="px-3 py-3 tabular-nums text-paper-muted">{index + 1}</td>
                 <td className="px-3 py-3 font-medium">{item.description}</td>
                 <td className="px-3 py-3 font-mono">{item.sac || "—"}</td>
@@ -157,7 +159,7 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
         </table>
 
         {/* Tax summary and totals: the invoice's own blocks */}
-        <section className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-start">
+        <section className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-start paper-print:mt-4 paper-print:break-inside-avoid">
           {taxed && rows.length > 0 ? (
             <TaxSummary
               rows={rows}
@@ -191,12 +193,12 @@ export function ChallanDocument({ challan }: { challan: ChallanDetail }) {
         </p>
 
         {challan.notes && (
-          <p className="mt-6 whitespace-pre-line border-t border-paper-border pt-4 text-xs text-paper-muted">
+          <p className="mt-6 whitespace-pre-line border-t border-paper-border pt-4 text-xs text-paper-muted paper-print:mt-4 paper-print:pt-3">
             {challan.notes}
           </p>
         )}
 
-        <section className="mt-6 grid gap-6 border-t border-paper-border pt-5 sm:grid-cols-3">
+        <section className="mt-6 grid gap-6 border-t border-paper-border pt-5 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.75fr)] paper-print:mt-4 paper-print:gap-5 paper-print:break-inside-avoid paper-print:pt-4">
           <div>
             <h3 className="text-sm font-semibold text-paper-text">Received in Good Condition</h3>
             <div className="mt-10 border-t border-paper-border pt-1.5 text-xs text-paper-muted">

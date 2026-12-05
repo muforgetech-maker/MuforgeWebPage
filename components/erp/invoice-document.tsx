@@ -12,14 +12,16 @@ import {
   TermsList,
   TotalsBlock,
 } from "@/components/erp/document-chrome";
+import { FitToPage } from "@/components/erp/fit-to-page";
 import type { InvoiceDetail } from "@/lib/erp/data/invoices";
 import { formatDate } from "@/lib/erp/dates";
 import { formatAmount, formatQuantity } from "@/lib/erp/money";
 
 /*
  * The invoice as a document, laid out to fill one A4 sheet when printed or
- * saved as PDF. It uses the paper tokens, which stay light in dark mode,
- * because this is stationery rather than part of the website.
+ * saved as PDF: paper-print: classes tighten the spacing, and FitToPage
+ * shrinks a long invoice to fit. It uses the paper tokens, which stay light
+ * in dark mode, because this is stationery rather than part of the website.
  *
  * Carries what a GST invoice needs: both GSTINs, a consecutive number, the
  * date, place of supply, SAC/HSN per line, taxable value, rate-wise tax
@@ -37,7 +39,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
   return (
     <article
       aria-label={`Invoice ${invoice.number ?? "draft"}`}
-      className="relative mx-auto w-full max-w-[52rem] overflow-hidden rounded-card border border-border bg-paper p-6 text-[13px] leading-relaxed text-paper-text shadow-1 sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-6 print:shadow-none"
+      className="paper-document relative mx-auto w-full max-w-[52rem] overflow-hidden rounded-card border border-border bg-paper p-6 text-[13px] leading-relaxed text-paper-text shadow-1 sm:p-10 paper-print:max-w-none paper-print:rounded-none paper-print:border-0 paper-print:p-0 paper-print:text-[12px] paper-print:leading-normal paper-print:shadow-none"
     >
       {watermark && (
         <div
@@ -50,6 +52,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
         </div>
       )}
 
+      <FitToPage />
       <div className="relative">
         <DocumentHeader seller={seller} />
 
@@ -66,16 +69,18 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
           ]}
         />
 
-        <section className="mt-8 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <section className="mt-8 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] paper-print:mt-4 paper-print:gap-5">
           <PartyBlock title="Bill To" party={billTo} />
           <ServicesPanel seller={seller} />
         </section>
 
-        {/* Line items */}
-        <table className="mt-8 w-full border-collapse text-xs">
+        {/* Line items. Print spacing is tighter throughout so a typical
+            invoice fits one A4 sheet; a long one continues with the header
+            row repeated. */}
+        <table className="mt-8 w-full border-collapse text-xs paper-print:mt-4">
           <caption className="sr-only">Items billed on this invoice</caption>
           <thead>
-            <tr className="bg-paper-brand text-paper-brand-ink">
+            <tr className="bg-paper-brand text-paper-brand-ink paper-print:[&>th]:py-2">
               <th scope="col" className="px-3 py-2.5 text-left font-semibold">
                 S.No
               </th>
@@ -98,7 +103,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
           </thead>
           <tbody>
             {invoice.items.map((item, index) => (
-              <tr key={item.id} className="border-b border-paper-border align-top">
+              <tr key={item.id} className="border-b border-paper-border align-top paper-print:break-inside-avoid paper-print:[&>td]:py-1.5">
                 <td className="px-3 py-3 tabular-nums text-paper-muted">{index + 1}</td>
                 <td className="px-3 py-3 font-medium">{item.description}</td>
                 <td className="px-3 py-3 font-mono">{item.sac || "—"}</td>
@@ -118,7 +123,7 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
         </table>
 
         {/* Tax summary and totals */}
-        <section className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-start">
+        <section className="mt-6 grid gap-6 sm:grid-cols-2 sm:items-start paper-print:mt-4 paper-print:break-inside-avoid">
           {gst && rows.length > 0 ? (
             <TaxSummary
               rows={rows}
@@ -147,13 +152,14 @@ export function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
         </section>
 
         {invoice.notes && (
-          <p className="mt-6 whitespace-pre-line border-t border-paper-border pt-4 text-xs text-paper-muted">
+          <p className="mt-6 whitespace-pre-line border-t border-paper-border pt-4 text-xs text-paper-muted paper-print:mt-4 paper-print:pt-3">
             {invoice.notes}
           </p>
         )}
 
-        {/* Payment, terms and signature */}
-        <section className="mt-6 grid gap-6 border-t border-paper-border pt-5 sm:grid-cols-3">
+        {/* Payment, terms and signature. Terms get the widest column, as the
+            longest text: in a narrow one each term wrapped onto two lines. */}
+        <section className="mt-6 grid gap-6 border-t border-paper-border pt-5 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.75fr)] paper-print:mt-4 paper-print:gap-5 paper-print:break-inside-avoid paper-print:pt-4">
           <PaymentDetails seller={seller} />
           <TermsList terms={invoice.terms} />
           <SignatureBlock seller={seller} />

@@ -1,6 +1,20 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/*
+ * The printed layout of invoices and challans. Applies when printing, and
+ * also to the off-screen copy components/erp/fit-to-page.tsx measures just
+ * before printing, so it can see exactly how tall the printed page will be.
+ */
+@custom-variant paper-print {
+  @media print {
+    @slot;
+  }
+  &:where([data-paper-measure], [data-paper-measure] *) {
+    @slot;
+  }
+}
+
 /* ===========================================================================
  * Base
  * ======================================================================== */
@@ -20,12 +34,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+/* Not inside printed documents (.paper-document): this rule is unlayered, so
+   it would beat their Tailwind classes, and in dark mode --text is near-white,
+   which printed invoice headings almost invisibly on white paper. */
+:is(h1, h2, h3, h4, h5, h6):not(.paper-document *) {
   color: var(--text);
   font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
   font-weight: 600;
@@ -393,5 +405,11 @@ svg {
   html,
   body {
     background: var(--paper);
+  }
+
+  /* Shrinks a long invoice or challan to fit one sheet; the factor is set
+     by components/erp/fit-to-page.tsx as printing starts. */
+  .paper-document {
+    zoom: var(--paper-zoom, 1);
   }
 }
