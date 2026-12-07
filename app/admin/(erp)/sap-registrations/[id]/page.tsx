@@ -5,7 +5,7 @@ import { Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { removeSapApplicant, saveSapFollowUp } from "@/app/admin/_actions/sap-registrations";
 import { ActionButton } from "@/components/erp/action-button";
 import { DetailRow, PageHeader } from "@/components/erp/ui";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import { getSapApplicant, type SapApplicant } from "@/lib/erp/data/sap-registrations";
 import { formatDate, formatTimestamp } from "@/lib/erp/dates";
 import { parseId } from "@/lib/erp/form";
@@ -14,7 +14,7 @@ import { StatusBadge } from "../status-badge";
 import { FollowUpForm, PrintButton } from "./follow-up-form";
 
 async function loadApplicant(params: PageProps<"/admin/sap-registrations/[id]">["params"]) {
-  await requireAdmin();
+  await requireRole("admin");
   const id = parseId((await params).id);
   return id ? await getSapApplicant(id) : null;
 }

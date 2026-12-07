@@ -54,13 +54,15 @@ export default async function DashboardPage() {
           <p className="flex items-start gap-2 text-text">
             <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ember" />
             <span>
-              Before sending invoices, add your {gaps.join(", ").replace(/, ([^,]*)$/, " and $1")} so
-              they print on every invoice.
+              Before sending invoices, {admin.role === "admin" ? "add your" : "ask an administrator to add the company’s"}{" "}
+              {gaps.join(", ").replace(/, ([^,]*)$/, " and $1")} so they print on every invoice.
             </span>
           </p>
-          <Link href="/admin/settings" className="erp-link whitespace-nowrap text-sm">
-            Complete settings
-          </Link>
+          {admin.role === "admin" && (
+            <Link href="/admin/settings" className="erp-link whitespace-nowrap text-sm">
+              Complete settings
+            </Link>
+          )}
         </div>
       )}
 

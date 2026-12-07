@@ -2,8 +2,9 @@
 
 import { LoaderCircle } from "lucide-react";
 import { addUser, changeMyPassword, resetUserPassword } from "@/app/admin/_actions/settings";
-import { FormMessage, TextField } from "@/components/erp/fields";
+import { FormMessage, SelectField, TextField } from "@/components/erp/fields";
 import { useActionForm } from "@/components/erp/use-action-form";
+import { roleDescriptions, roleLabels } from "@/lib/erp/roles";
 
 export function AddUserForm({ minLength }: { minLength: number }) {
   const { state, pending, formProps, errorFor } = useActionForm(addUser, { resetOnSuccess: true });
@@ -14,6 +15,21 @@ export function AddUserForm({ minLength }: { minLength: number }) {
       </div>
       <TextField label="Name" name="name" autoComplete="off" error={errorFor("name")} />
       <TextField label="Email" name="email" type="email" autoComplete="off" error={errorFor("email")} />
+      {/* Accountant first: the narrower access is the safer default. */}
+      <SelectField
+        label="Access"
+        name="role"
+        defaultValue="accountant"
+        error={errorFor("role")}
+        hint="Accountants work with money only: no SAP registrations or settings."
+        wrapperClassName="sm:col-span-2"
+      >
+        {(["accountant", "admin"] as const).map((role) => (
+          <option key={role} value={role}>
+            {roleLabels[role]}: {roleDescriptions[role]}
+          </option>
+        ))}
+      </SelectField>
       <TextField
         label="Temporary password"
         name="password"

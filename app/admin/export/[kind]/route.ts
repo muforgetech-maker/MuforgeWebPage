@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireAdmin, requireRole } from "@/lib/erp/auth";
 import { listExpenses } from "@/lib/erp/data/expenses";
 import { invoiceRegister } from "@/lib/erp/data/invoices";
 import { listPayments } from "@/lib/erp/data/payments";
@@ -73,6 +73,9 @@ export async function GET(request: Request, { params }: RouteContext<"/admin/exp
       ]),
     );
   } else if (kind === "sap-registrations") {
+    // Applicants' personal details: administrators only, unlike the money
+    // exports above, which accountants share.
+    await requireRole("admin");
     // Filtered like the SAP Registrations list, not by accounting period.
     const yesNo = (value: boolean) => (value ? "Yes" : "No");
     csv = toCsv(

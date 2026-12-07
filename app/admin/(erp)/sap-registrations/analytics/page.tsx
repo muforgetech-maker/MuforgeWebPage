@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { PageHeader, StatTile, TableCard } from "@/components/erp/ui";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import { readSapFilters, sapAnalytics } from "@/lib/erp/data/sap-registrations";
 import { formatDate } from "@/lib/erp/dates";
 
@@ -12,7 +12,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "SAP Registration Analytics" };
 
 export default async function SapAnalyticsPage({ searchParams }: PageProps<"/admin/sap-registrations/analytics">) {
-  await requireAdmin();
+  await requireRole("admin");
   const { from, to } = readSapFilters(await searchParams);
   const data = await sapAnalytics(from, to);
   const enrolled = data.statuses.find((row) => row.label === "Enrolled")?.count ?? 0;

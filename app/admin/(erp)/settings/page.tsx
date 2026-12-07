@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import { getSettings } from "@/lib/erp/data/settings";
 import { CompanyForm } from "./company-form";
 
@@ -9,6 +9,6 @@ export const instant = false;
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function CompanySettingsPage() {
-  await requireAdmin();
+  await requireRole("admin");
   return <CompanyForm settings={await getSettings()} />;
 }

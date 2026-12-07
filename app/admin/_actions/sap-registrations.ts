@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import {
   deleteSapApplicant,
   getSapApplicant,
@@ -17,7 +17,7 @@ export async function saveSapFollowUp(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   const form = new FormReader(formData);
   const status = form.oneOf("status", enrollmentStatuses, { label: "A status" });
   const notes = form.text("notes", { label: "Notes", max: 5000 });
@@ -31,7 +31,7 @@ export async function saveSapFollowUp(
 }
 
 export async function removeSapApplicant(applicantId: number): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   if (!(await deleteSapApplicant(admin.id, applicantId))) {
     return errorState("This registration no longer exists.");
   }

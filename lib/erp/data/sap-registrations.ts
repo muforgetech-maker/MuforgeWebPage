@@ -15,7 +15,7 @@ import {
 /*
  * SAP training registrations. Applicants create them from the public site
  * (no login); everything else is the admissions team in the ERP, and every
- * caller of those functions has already passed requireAdmin().
+ * caller of those functions has already passed requireRole("admin").
  */
 
 export type SapApplicant = SapRegistrationInput & {

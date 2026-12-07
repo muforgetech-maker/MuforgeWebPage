@@ -3,7 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { ChartColumn, Download, GraduationCap, Search } from "lucide-react";
 import { EmptyState, PageHeader, StatTile, TableCard } from "@/components/erp/ui";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import {
   listSapApplicants,
   readSapFilters,
@@ -27,7 +27,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "SAP Registrations" };
 
 export default async function SapRegistrationsPage({ searchParams }: PageProps<"/admin/sap-registrations">) {
-  await requireAdmin();
+  await requireRole("admin");
   const filters = readSapFilters(await searchParams);
   const [rows, metrics] = await Promise.all([listSapApplicants(filters), sapMetrics()]);
   const truncated = rows.length > SAP_LIST_LIMIT;

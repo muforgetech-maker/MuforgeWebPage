@@ -60,6 +60,10 @@ const MIGRATIONS = [
     tables: ["sap_registration_sequences", "sap_applicants", "sap_registration_attempts"],
     columns: [["sap_applicants", "admin_notes"], ["sap_applicants", "enrollment_status"]],
   },
+  {
+    file: "0007_user_roles.sql",
+    columns: [["users", "role"]],
+  },
 ];
 
 let env;
@@ -138,10 +142,23 @@ try {
     const [{ active, total }] = await q(
       `SELECT count(*) FILTER (WHERE active = 1)::int AS active, count(*)::int AS total FROM users`,
     );
-    if (active > 0) ok(`${active} active admin login${active === 1 ? "" : "s"}${total > active ? ` (${total - active} deactivated)` : ""}`);
+    if (active > 0) ok(`${active} active login${active === 1 ? "" : "s"}${total > active ? ` (${total - active} deactivated)` : ""}`);
     else if (env.ERP_ADMIN_EMAIL && env.ERP_ADMIN_PASSWORD) {
-      warn(`No admin logins yet. The first sign-in at /admin with ERP_ADMIN_EMAIL creates one.`);
-    } else bad("No admin logins, and ERP_ADMIN_EMAIL / ERP_ADMIN_PASSWORD are not set to create the first one");
+      warn(`No logins yet. The first sign-in at /admin with ERP_ADMIN_EMAIL creates one.`);
+    } else bad("No logins, and ERP_ADMIN_EMAIL / ERP_ADMIN_PASSWORD are not set to create the first one");
+
+    if (columns.has("users.role") && total > 0) {
+      const roles = await q(
+        `SELECT role, count(*) FILTER (WHERE active = 1)::int AS active, count(*)::int AS total
+           FROM users GROUP BY role ORDER BY role`,
+      );
+      for (const r of roles) {
+        console.log(`      ${r.role.padEnd(10)} ${r.active} active${r.total > r.active ? `, ${r.total - r.active} deactivated` : ""}`);
+      }
+      if (!roles.some((r) => r.role === "admin" && r.active > 0)) {
+        bad("No active administrator: nobody can manage users or settings");
+      }
+    }
   }
 
   // Uploads (invoice documents, expense receipts) need the service role key.

@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import {
   Banknote,
   ChartColumn,
   FileText,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   Menu,
   Receipt,
@@ -18,8 +19,14 @@ import {
   X,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import type { Role } from "@/lib/erp/roles";
 
-const navItems = [
+/*
+ * `roles` lists who sees an item; without it, every role does. This only
+ * tidies the menu: the pages behind admin-only items check the role
+ * themselves (requireRole in lib/erp/auth.ts).
+ */
+const navItems: { href: string; label: string; icon: typeof FileText; roles?: Role[] }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/invoices", label: "Invoices", icon: FileText },
   { href: "/admin/challans", label: "Challans", icon: Truck },
@@ -27,8 +34,10 @@ const navItems = [
   { href: "/admin/payments", label: "Payments", icon: Banknote },
   { href: "/admin/expenses", label: "Expenses", icon: Receipt },
   { href: "/admin/reports", label: "Reports", icon: ChartColumn },
-  { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap, roles: ["admin"] },
+  { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["admin"] },
+  // Accountants cannot open Settings, so their password page gets its own link.
+  { href: "/admin/settings/security", label: "My password", icon: KeyRound, roles: ["accountant"] },
 ];
 
 function Brand() {
@@ -50,34 +59,24 @@ function Brand() {
 }
 
 /**
- * ERP navigation: a fixed column on large screens, a drawer below that.
- * `account` is the signed-in user panel, streamed in from the server.
+ * The menu for one role. `role` is null while the signed-in user is still
+ * loading; only the items every role shares are shown until it arrives, so
+ * an accountant never sees administrator links flash up.
  */
-export function ErpSidebar({ account }: { account: ReactNode }) {
+export function ErpNav({ role }: { role: Role | null }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
-
   const isCurrent = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const items = navItems.filter((item) => !item.roles || (role !== null && item.roles.includes(role)));
 
-  const nav = (
+  return (
     <nav aria-label="ERP" className="flex flex-col gap-0.5">
-      {navItems.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const current = isCurrent(href);
         return (
           <Link
             key={href}
             href={href}
-            onClick={() => setOpen(false)}
             aria-current={current ? "page" : undefined}
             className={`flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors duration-200 ${
               current
@@ -92,6 +91,29 @@ export function ErpSidebar({ account }: { account: ReactNode }) {
       })}
     </nav>
   );
+}
+
+/**
+ * ERP navigation: a fixed column on large screens, a drawer below that.
+ * `nav` is the role's menu and `account` the signed-in user panel; both
+ * stream in from the server, as they depend on who is signed in.
+ */
+export function ErpSidebar({ nav, account }: { nav: ReactNode; account: ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  // Following any link in the drawer closes it.
+  const closeOnLink = (event: MouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("a")) setOpen(false);
+  };
 
   return (
     <>
@@ -113,7 +135,7 @@ export function ErpSidebar({ account }: { account: ReactNode }) {
         </div>
       </header>
       {open && (
-        <div id="erp-drawer" className="border-b border-border bg-surface px-4 py-4 print:hidden lg:hidden">
+        <div id="erp-drawer" onClick={closeOnLink} className="border-b border-border bg-surface px-4 py-4 print:hidden lg:hidden">
           {nav}
           <div className="mt-4 border-t border-border pt-4">{account}</div>
         </div>

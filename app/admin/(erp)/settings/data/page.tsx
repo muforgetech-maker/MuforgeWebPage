@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Database, Download } from "lucide-react";
 import { TableCard } from "@/components/erp/ui";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import { recentActivity } from "@/lib/erp/data/reports";
 import { databaseLabel } from "@/lib/erp/db";
 import { formatTimestamp } from "@/lib/erp/dates";
@@ -20,7 +20,7 @@ const entityLinks: Record<string, string> = {
 };
 
 export default async function DataPage() {
-  await requireAdmin();
+  await requireRole("admin");
   const activity = await recentActivity(150);
 
   return (

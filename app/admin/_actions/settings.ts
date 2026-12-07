@@ -1,15 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createSession, requireAdmin } from "@/lib/erp/auth";
+import { createSession, requireAdmin, requireRole } from "@/lib/erp/auth";
 import { updateSettings, type Settings } from "@/lib/erp/data/settings";
 import {
   changeOwnPassword,
   createUser,
   resetPassword,
   setUserActive,
+  setUserRole,
   UserError,
 } from "@/lib/erp/data/users";
+import { isRole, roleLabels, ROLES } from "@/lib/erp/roles";
 import { errorState, FormReader, successState, type ActionState } from "@/lib/erp/form";
 import {
   gstRatesBp,
@@ -25,7 +27,7 @@ const stateCodes = indianStates.map((state) => state.code);
 const rateValues = gstRatesBp.map(String);
 
 export async function saveSettings(_state: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   const form = new FormReader(formData);
   const gstRegistered = form.checkbox("gstRegistered");
 
@@ -131,10 +133,11 @@ export async function saveSettings(_state: ActionState, formData: FormData): Pro
 }
 
 export async function addUser(_state: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   const form = new FormReader(formData);
   const name = form.text("name", { label: "Name", required: true, max: 100 });
   const email = form.email("email", { label: "Email", required: true });
+  const role = form.oneOf("role", ROLES, { label: "What they can access" });
   const password = form.raw("password");
   if (password.length < MIN_PASSWORD_LENGTH) {
     form.fail("password", `Use at least ${MIN_PASSWORD_LENGTH} characters.`);
@@ -142,17 +145,32 @@ export async function addUser(_state: ActionState, formData: FormData): Promise<
   if (!form.ok) return errorState("Please fix the highlighted fields.", form.errors);
 
   try {
-    await createUser(admin.id, { name, email, password });
+    await createUser(admin.id, { name, email, password, role });
   } catch (error) {
     if (error instanceof UserError) return errorState(error.message, { email: error.message });
     throw error;
   }
   revalidatePath("/admin/settings/users");
-  return successState(`${name} can now sign in with ${email}. Share the password with them securely.`);
+  return successState(
+    `${name} can now sign in with ${email} as ${roleLabels[role].toLowerCase()}. Share the password with them securely.`,
+  );
+}
+
+export async function changeUserRole(userId: number, role: unknown): Promise<ActionState> {
+  const admin = await requireRole("admin");
+  if (!isRole(role)) return errorState("Choose administrator or accountant.");
+  try {
+    await setUserRole(admin.id, userId, role);
+  } catch (error) {
+    if (error instanceof UserError) return errorState(error.message);
+    throw error;
+  }
+  revalidatePath("/admin/settings/users");
+  return { status: "success" };
 }
 
 export async function toggleUserActive(userId: number, active: boolean): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   try {
     await setUserActive(admin.id, userId, active);
   } catch (error) {
@@ -168,7 +186,7 @@ export async function resetUserPassword(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   const password = String(formData.get("password") ?? "");
   if (password.length < MIN_PASSWORD_LENGTH) {
     return errorState(`Use at least ${MIN_PASSWORD_LENGTH} characters.`, { password: "Too short." });

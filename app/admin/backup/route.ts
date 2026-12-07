@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireRole } from "@/lib/erp/auth";
 import { TABLES, all, audit, transaction } from "@/lib/erp/db";
 import { todayIST } from "@/lib/erp/dates";
 
@@ -13,7 +13,7 @@ import { todayIST } from "@/lib/erp/dates";
  * missing, or its payments without the invoice.
  */
 export async function GET() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
 
   const snapshot = await transaction(async () => {
     const tables: Record<string, unknown[]> = {};

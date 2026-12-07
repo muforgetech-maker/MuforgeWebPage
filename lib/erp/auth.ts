@@ -12,6 +12,7 @@ import {
 } from "@/lib/erp/constants";
 import { all, one, run } from "@/lib/erp/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/erp/password";
+import type { Role } from "@/lib/erp/roles";
 
 /*
  * Data Access Layer for authentication. Every ERP page, Server Action and
@@ -22,7 +23,7 @@ import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/erp/password";
  * SHA-256, so a leaked database copy cannot be replayed as a login.
  */
 
-export type AdminUser = { id: number; name: string; email: string };
+export type AdminUser = { id: number; name: string; email: string; role: Role };
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -45,7 +46,7 @@ export const getCurrentAdmin = cache(async (): Promise<AdminUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const user = await one<AdminUser>(
-    `SELECT u.id, u.name, u.email
+    `SELECT u.id, u.name, u.email, u.role
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1`,
     hashToken(token),
@@ -54,10 +55,26 @@ export const getCurrentAdmin = cache(async (): Promise<AdminUser | null> => {
   return user ?? null;
 });
 
-/** The signed-in admin, or a redirect to the login page. */
+/**
+ * Any signed-in ERP user, whatever their role, or a redirect to the login
+ * page. Guards the money side of the ERP, which accountants share.
+ */
 export async function requireAdmin(): Promise<AdminUser> {
   const user = await getCurrentAdmin();
   if (!user) redirect(LOGIN_PATH);
+  return user;
+}
+
+/**
+ * A signed-in user with this role. Anyone else is sent to the dashboard,
+ * the one ERP page every role can open. Guards SAP registrations, settings,
+ * users and backups, which only administrators may reach; call it in every
+ * page, Server Action and Route Handler of those areas, since hiding their
+ * links protects nothing.
+ */
+export async function requireRole(role: Role): Promise<AdminUser> {
+  const user = await requireAdmin();
+  if (user.role !== role) redirect("/admin");
   return user;
 }
 
@@ -162,7 +179,7 @@ export async function ensureBootstrapAdmin() {
   const passwordHash = await hashPassword(process.env.ERP_ADMIN_PASSWORD!);
   // DO NOTHING: two first logins racing each other create one account, not an error.
   await run(
-    `INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)
+    `INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'admin')
      ON CONFLICT (email) DO NOTHING`,
     email,
     name,
