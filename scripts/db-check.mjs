@@ -70,8 +70,8 @@ const MIGRATIONS = [
     columns: [["sap_applicants", "batch_id"]],
   },
   {
-    file: "0009_sap_teacher_role.sql",
-    checks: [["users_role_check", "sap_teacher"]],
+    file: "0009_sap_trainer_role.sql",
+    checks: [["users_role_check", "sap_trainer"]],
   },
 ];
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/erp/data/clients";
 import { errorState, FormReader, type ActionState } from "@/lib/erp/form";
 import { indianStates, isValidGstin, stateName } from "@/lib/erp/gst";
+import { fetchGstinDetails, type GstinLookupResult } from "@/lib/erp/gst-lookup";
 
 const stateCodes = indianStates.map((state) => state.code);
 
@@ -75,6 +76,19 @@ export async function saveClient(
   // Coming from the invoice editor: go back there with the new client chosen.
   if (returnTo === "invoice") redirect(`/admin/invoices/new?client=${id}`);
   redirect(`/admin/clients/${id}`);
+}
+
+/**
+ * Fetches a GSTIN's registered name and address so the client form can fill
+ * itself in. The checksum is checked first so typos never cost an API call.
+ */
+export async function lookupGstin(rawGstin: string): Promise<GstinLookupResult> {
+  await requireAdmin();
+  const gstin = String(rawGstin ?? "").trim().toUpperCase();
+  if (!isValidGstin(gstin)) {
+    return { ok: false, message: "Enter a valid 15-character GSTIN first." };
+  }
+  return fetchGstinDetails(gstin);
 }
 
 export async function toggleClientArchived(clientId: number, archived: boolean): Promise<ActionState> {

@@ -5,7 +5,7 @@
  * download checks the role itself.
  */
 
-export const ROLES = ["admin", "accountant", "sap_teacher"] as const;
+export const ROLES = ["admin", "accountant", "sap_trainer"] as const;
 
 export type Role = (typeof ROLES)[number];
 
@@ -13,25 +13,25 @@ export type Role = (typeof ROLES)[number];
 export const MONEY_ROLES = ["admin", "accountant"] as const satisfies readonly Role[];
 
 /** Roles that work with SAP training: registrations and batches. */
-export const SAP_ROLES = ["admin", "sap_teacher"] as const satisfies readonly Role[];
+export const SAP_ROLES = ["admin", "sap_trainer"] as const satisfies readonly Role[];
 
 export const roleLabels: Record<Role, string> = {
   admin: "Administrator",
   accountant: "Accountant",
-  sap_teacher: "SAP Teacher",
+  sap_trainer: "SAP Trainer",
 };
 
 export const roleDescriptions: Record<Role, string> = {
   admin: "Everything, including SAP registrations, company settings, users and backups.",
   accountant:
     "Money only: invoices, challans, clients, payments, expenses and reports. No SAP registrations or settings.",
-  sap_teacher:
+  sap_trainer:
     "SAP training only: batches and seats, student details, follow-up status and notes. No money or settings.",
 };
 
 /** Where each role lands after signing in, or when it opens a page it can't use. */
 export function homeFor(role: Role) {
-  return role === "sap_teacher" ? "/admin/sap-batches" : "/admin";
+  return role === "sap_trainer" ? "/admin/sap-batches" : "/admin";
 }
 
 export function isRole(value: unknown): value is Role {

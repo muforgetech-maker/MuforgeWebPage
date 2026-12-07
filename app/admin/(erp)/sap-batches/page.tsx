@@ -14,7 +14,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "SAP Batches" };
 
 export default async function SapBatchesPage() {
-  await requireRole("admin", "sap_teacher");
+  await requireRole("admin", "sap_trainer");
   const [batches, metrics] = await Promise.all([listBatches(), batchMetrics()]);
   const free = Math.max(metrics.seats - metrics.filled, 0);
 

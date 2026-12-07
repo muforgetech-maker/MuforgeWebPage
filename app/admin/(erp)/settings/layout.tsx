@@ -6,7 +6,7 @@ import { SettingsTabs } from "./settings-tabs";
 export default function SettingsLayout({ children }: LayoutProps<"/admin/settings">) {
   return (
     <div className="max-w-4xl">
-      {/* Accountants and SAP teachers reach only their password page here; see requireRole. */}
+      {/* Accountants and SAP trainers reach only their password page here; see requireRole. */}
       <Suspense fallback={<div className="mb-6 h-[7.25rem]" aria-hidden="true" />}>
         <SettingsHeader />
       </Suspense>

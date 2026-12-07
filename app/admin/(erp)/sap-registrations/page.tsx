@@ -27,7 +27,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "SAP Registrations" };
 
 export default async function SapRegistrationsPage({ searchParams }: PageProps<"/admin/sap-registrations">) {
-  const user = await requireRole("admin", "sap_teacher");
+  const user = await requireRole("admin", "sap_trainer");
   const filters = readSapFilters(await searchParams);
   const [rows, metrics] = await Promise.all([listSapApplicants(filters), sapMetrics()]);
   const truncated = rows.length > SAP_LIST_LIMIT;

@@ -28,7 +28,7 @@ import type { Role } from "@/lib/erp/roles";
  * lib/erp/auth.ts).
  */
 const MONEY: Role[] = ["admin", "accountant"];
-const SAP: Role[] = ["admin", "sap_teacher"];
+const SAP: Role[] = ["admin", "sap_trainer"];
 
 const navItems: { href: string; label: string; icon: typeof FileText; roles: Role[] }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: MONEY },
@@ -42,7 +42,7 @@ const navItems: { href: string; label: string; icon: typeof FileText; roles: Rol
   { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap, roles: SAP },
   { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["admin"] },
   // Only administrators open Settings, so everyone else's password page gets its own link.
-  { href: "/admin/settings/security", label: "My password", icon: KeyRound, roles: ["accountant", "sap_teacher"] },
+  { href: "/admin/settings/security", label: "My password", icon: KeyRound, roles: ["accountant", "sap_trainer"] },
 ];
 
 function Brand() {

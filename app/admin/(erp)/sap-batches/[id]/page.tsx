@@ -15,7 +15,7 @@ import { BatchStatusBadge } from "../batch-status-badge";
 import { AddStudentsForm } from "./add-students-form";
 
 async function loadBatch(params: PageProps<"/admin/sap-batches/[id]">["params"]) {
-  const user = await requireRole("admin", "sap_teacher");
+  const user = await requireRole("admin", "sap_trainer");
   const id = parseId((await params).id);
   return { user, batch: id ? await getBatch(id) : null };
 }

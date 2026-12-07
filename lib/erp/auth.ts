@@ -71,7 +71,7 @@ export async function requireUser(): Promise<AdminUser> {
  * A signed-in user who works on the money side (administrators and
  * accountants). Guards the dashboard, invoices, challans, clients, payments,
  * expenses, reports and their downloads; anyone else, such as an SAP
- * teacher, is sent to their own home page.
+ * trainer, is sent to their own home page.
  */
 export async function requireAdmin(): Promise<AdminUser> {
   const user = await requireUser();
@@ -81,7 +81,7 @@ export async function requireAdmin(): Promise<AdminUser> {
 
 /**
  * A signed-in user with one of these roles. Anyone else is sent to their
- * role's home page. Guards SAP training (administrators and SAP teachers)
+ * role's home page. Guards SAP training (administrators and SAP trainers)
  * and settings, users and backups (administrators only); call it in every
  * page, Server Action and Route Handler of those areas, since hiding their
  * links protects nothing.

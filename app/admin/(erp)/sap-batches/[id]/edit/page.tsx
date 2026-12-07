@@ -12,7 +12,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Edit batch" };
 
 export default async function EditBatchPage({ params }: PageProps<"/admin/sap-batches/[id]/edit">) {
-  await requireRole("admin", "sap_teacher");
+  await requireRole("admin", "sap_trainer");
   const id = parseId((await params).id);
   const batch = id ? await getBatch(id) : null;
   if (!batch) notFound();

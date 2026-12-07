@@ -71,7 +71,7 @@ export default async function UsersPage() {
         <h2 className="text-base font-semibold text-text">Add a user</h2>
         <p className="mt-1 text-sm text-text-muted">
           Administrators can do everything. Accountants see only the money side: dashboard, invoices,
-          challans, clients, payments, expenses and reports. SAP teachers see only SAP training: batches,
+          challans, clients, payments, expenses and reports. SAP trainers see only SAP training: batches,
           students, follow-up status and notes. Give each person their own login and
           deactivate people who leave, so the activity log shows who did what.
         </p>

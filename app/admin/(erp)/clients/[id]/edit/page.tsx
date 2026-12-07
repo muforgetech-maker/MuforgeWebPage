@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/erp/ui";
 import { requireAdmin } from "@/lib/erp/auth";
+import { isGstLookupConfigured } from "@/lib/erp/gst-lookup";
 import { getClient } from "@/lib/erp/data/clients";
 import { parseId } from "@/lib/erp/form";
 import { ClientForm } from "../../client-form";
@@ -24,7 +25,7 @@ export default async function EditClientPage({ params }: PageProps<"/admin/clien
         description="Changes apply to drafts and new invoices. Issued invoices keep the details they were issued with."
         back={{ href: `/admin/clients/${client.id}`, label: client.name }}
       />
-      <ClientForm client={client} />
+      <ClientForm client={client} lookupEnabled={isGstLookupConfigured()} />
     </div>
   );
 }

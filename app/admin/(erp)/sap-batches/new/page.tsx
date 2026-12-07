@@ -9,7 +9,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "New batch" };
 
 export default async function NewBatchPage() {
-  await requireRole("admin", "sap_teacher");
+  await requireRole("admin", "sap_trainer");
   return (
     <div className="max-w-3xl">
       <PageHeader title="New batch" back={{ href: "/admin/sap-batches", label: "SAP Batches" }} />

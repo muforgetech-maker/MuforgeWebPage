@@ -17,7 +17,7 @@ import { BatchAssignForm } from "./batch-assign-form";
 import { FollowUpForm, PrintButton } from "./follow-up-form";
 
 async function loadApplicant(params: PageProps<"/admin/sap-registrations/[id]">["params"]) {
-  const user = await requireRole("admin", "sap_teacher");
+  const user = await requireRole("admin", "sap_trainer");
   const id = parseId((await params).id);
   return { user, applicant: id ? await getSapApplicant(id) : null };
 }

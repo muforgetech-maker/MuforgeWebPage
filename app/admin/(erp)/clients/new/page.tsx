@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/erp/ui";
 import { requireAdmin } from "@/lib/erp/auth";
+import { isGstLookupConfigured } from "@/lib/erp/gst-lookup";
 import { ClientForm } from "../client-form";
 
 // Renders per request behind the login; see the ERP layout.
@@ -23,7 +24,7 @@ export default async function NewClientPage({ searchParams }: PageProps<"/admin/
             : { href: "/admin/clients", label: "Clients" }
         }
       />
-      <ClientForm returnTo={fromInvoice ? "invoice" : undefined} />
+      <ClientForm returnTo={fromInvoice ? "invoice" : undefined} lookupEnabled={isGstLookupConfigured()} />
     </div>
   );
 }

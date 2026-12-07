@@ -25,7 +25,7 @@ import {
 } from "@/lib/sap/batches";
 
 /*
- * Batches and seat assignment, for administrators and SAP teachers. Deleting
+ * Batches and seat assignment, for administrators and SAP trainers. Deleting
  * a batch is for administrators only.
  */
 
@@ -60,7 +60,7 @@ export async function saveBatch(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireRole("admin", "sap_teacher");
+  const admin = await requireRole("admin", "sap_trainer");
   const { form, input } = readBatch(formData);
   if (!form.ok) return errorState("Please fix the highlighted fields.", form.errors);
 
@@ -90,7 +90,7 @@ export async function addStudentsToBatch(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireRole("admin", "sap_teacher");
+  const admin = await requireRole("admin", "sap_trainer");
   const ids = formData.getAll("applicant").map(parseId).filter((id): id is number => id !== null);
   if (ids.length === 0) return errorState("Tick at least one student to add.");
 
@@ -105,7 +105,7 @@ export async function addStudentsToBatch(
 }
 
 export async function removeStudentFromBatch(applicantId: number): Promise<ActionState> {
-  const admin = await requireRole("admin", "sap_teacher");
+  const admin = await requireRole("admin", "sap_trainer");
   await removeFromBatch(admin.id, applicantId);
   revalidateSap();
   return successState("Removed from the batch.");
@@ -117,7 +117,7 @@ export async function setApplicantBatch(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireRole("admin", "sap_teacher");
+  const admin = await requireRole("admin", "sap_trainer");
   if (!(await getSapApplicant(applicantId))) return errorState("This registration no longer exists.");
 
   const batchId = parseId(formData.get("batch"));

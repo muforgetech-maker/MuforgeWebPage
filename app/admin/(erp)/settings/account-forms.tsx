@@ -7,7 +7,7 @@ import { useActionForm } from "@/components/erp/use-action-form";
 import { roleDescriptions, roleLabels, type Role } from "@/lib/erp/roles";
 
 // Narrowest access first: the safer choice sits at the top.
-const ROLE_ORDER: Role[] = ["accountant", "sap_teacher", "admin"];
+const ROLE_ORDER: Role[] = ["accountant", "sap_trainer", "admin"];
 
 export function AddUserForm({ minLength }: { minLength: number }) {
   const { state, pending, formProps, errorFor } = useActionForm(addUser, { resetOnSuccess: true });
@@ -23,7 +23,7 @@ export function AddUserForm({ minLength }: { minLength: number }) {
         name="role"
         defaultValue="accountant"
         error={errorFor("role")}
-        hint="Accountants see money only; SAP teachers see SAP training only. Neither can open settings."
+        hint="Accountants see money only; SAP trainers see SAP training only. Neither can open settings."
         wrapperClassName="sm:col-span-2"
       >
         {ROLE_ORDER.map((role) => (
