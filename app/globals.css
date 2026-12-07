@@ -396,6 +396,24 @@ svg {
  * its chrome with print:hidden and the document fills an A4 sheet.
  * ======================================================================== */
 
+/* Invoices and challans keep their colours on paper. Browsers print without
+   backgrounds by default ("Background graphics" off; phones often have no
+   such switch), which left the navy table header, the blue panels and the
+   footer band out of the printed invoice. */
+.paper-document,
+.paper-document * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* On screen the A4 sheet scales down to fit narrow windows, like a PDF
+   viewer; components/erp/fit-to-page.tsx sets the factor. */
+@media screen {
+  .paper-document {
+    zoom: var(--sheet-zoom, 1);
+  }
+}
+
 @media print {
   @page {
     size: A4;
