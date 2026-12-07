@@ -16,28 +16,33 @@ import {
   Settings,
   Truck,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Role } from "@/lib/erp/roles";
 
 /*
- * `roles` lists who sees an item; without it, every role does. This only
- * tidies the menu: the pages behind admin-only items check the role
- * themselves (requireRole in lib/erp/auth.ts).
+ * `roles` lists who sees an item. This only tidies the menu: the pages behind
+ * every item check the role themselves (requireAdmin and requireRole in
+ * lib/erp/auth.ts).
  */
-const navItems: { href: string; label: string; icon: typeof FileText; roles?: Role[] }[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/invoices", label: "Invoices", icon: FileText },
-  { href: "/admin/challans", label: "Challans", icon: Truck },
-  { href: "/admin/clients", label: "Clients", icon: Users },
-  { href: "/admin/payments", label: "Payments", icon: Banknote },
-  { href: "/admin/expenses", label: "Expenses", icon: Receipt },
-  { href: "/admin/reports", label: "Reports", icon: ChartColumn },
-  { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap, roles: ["admin"] },
+const MONEY: Role[] = ["admin", "accountant"];
+const SAP: Role[] = ["admin", "sap_teacher"];
+
+const navItems: { href: string; label: string; icon: typeof FileText; roles: Role[] }[] = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: MONEY },
+  { href: "/admin/invoices", label: "Invoices", icon: FileText, roles: MONEY },
+  { href: "/admin/challans", label: "Challans", icon: Truck, roles: MONEY },
+  { href: "/admin/clients", label: "Clients", icon: Users, roles: MONEY },
+  { href: "/admin/payments", label: "Payments", icon: Banknote, roles: MONEY },
+  { href: "/admin/expenses", label: "Expenses", icon: Receipt, roles: MONEY },
+  { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: MONEY },
+  { href: "/admin/sap-batches", label: "SAP Batches", icon: UsersRound, roles: SAP },
+  { href: "/admin/sap-registrations", label: "SAP Registrations", icon: GraduationCap, roles: SAP },
   { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["admin"] },
-  // Accountants cannot open Settings, so their password page gets its own link.
-  { href: "/admin/settings/security", label: "My password", icon: KeyRound, roles: ["accountant"] },
+  // Only administrators open Settings, so everyone else's password page gets its own link.
+  { href: "/admin/settings/security", label: "My password", icon: KeyRound, roles: ["accountant", "sap_teacher"] },
 ];
 
 function Brand() {
@@ -60,14 +65,14 @@ function Brand() {
 
 /**
  * The menu for one role. `role` is null while the signed-in user is still
- * loading; only the items every role shares are shown until it arrives, so
- * an accountant never sees administrator links flash up.
+ * loading; no items are shown until it arrives, so nobody sees links for
+ * another role flash up.
  */
 export function ErpNav({ role }: { role: Role | null }) {
   const pathname = usePathname();
   const isCurrent = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
-  const items = navItems.filter((item) => !item.roles || (role !== null && item.roles.includes(role)));
+  const items = role === null ? [] : navItems.filter((item) => item.roles.includes(role));
 
   return (
     <nav aria-label="ERP" className="flex flex-col gap-0.5">

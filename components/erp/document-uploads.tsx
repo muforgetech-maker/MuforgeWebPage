@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
-import { CircleAlert, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Trash2, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, Eye, FileText, LoaderCircle, Paperclip, Trash2, X } from "lucide-react";
 import {
   attachUploadedFiles,
   removeAttachmentAction,
@@ -10,6 +10,7 @@ import {
 } from "@/app/admin/_actions/attachments";
 import { ActionButton } from "@/components/erp/action-button";
 import { FormMessage } from "@/components/erp/fields";
+import { canPreview, FilePreview, type PreviewTarget } from "@/components/erp/file-preview";
 import { useActionForm } from "@/components/erp/use-action-form";
 import {
   ATTACHMENT_ACCEPT,
@@ -193,19 +194,42 @@ export function DocumentPicker({
   inputId: string;
   label?: string;
 }) {
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
   return (
     <div>
       {uploads.items.length > 0 && (
         <ul className="mb-3 divide-y divide-border rounded-control border border-border">
-          {uploads.items.map((item) => (
+          {uploads.items.map((item) => {
+            // Files with a problem (wrong type, too big) are not opened.
+            const previewable = !item.problem && canPreview(item.file.type);
+            const open = () =>
+              setPreview({ key: item.key, name: item.file.name, type: item.file.type, file: item.file });
+            return (
             <li key={item.key} className="flex items-center gap-3 px-3 py-2.5">
               <FileText size={16} aria-hidden="true" className="shrink-0 text-text-muted" />
               <div className="min-w-0 flex-1">
-                <p className="break-all text-sm text-text">{item.file.name}</p>
+                {previewable ? (
+                  <button type="button" onClick={open} className="erp-link break-all text-left text-sm">
+                    {item.file.name}
+                  </button>
+                ) : (
+                  <p className="break-all text-sm text-text">{item.file.name}</p>
+                )}
                 <p className="text-xs text-text-muted">
                   {formatFileSize(item.file.size)} · <StatusLine item={item} />
                 </p>
               </div>
+              {previewable && (
+                <button
+                  type="button"
+                  onClick={open}
+                  aria-label={`Preview ${item.file.name}`}
+                  title="Preview"
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-text-muted transition-colors duration-200 hover:bg-surface-2 hover:text-text"
+                >
+                  <Eye size={15} aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => uploads.remove(item.key)}
@@ -217,9 +241,11 @@ export function DocumentPicker({
                 <X size={15} aria-hidden="true" />
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
+      {preview && <FilePreview key={preview.key} target={preview} onClose={() => setPreview(null)} />}
 
       {/* A real button-like label around a visually hidden input: the input
           has no name, so the file bytes are never posted with the form. */}
@@ -294,6 +320,7 @@ export function AttachmentPanel({
   hint: string;
 }) {
   const uploads = useDocumentUploads(kind);
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const { state, pending, formProps } = useActionForm(attachUploadedFiles.bind(null, kind, ownerId), {
     beforeSubmit: uploads.uploadAll,
   });
@@ -319,29 +346,67 @@ export function AttachmentPanel({
           {attachments.map((attachment) => {
             const href = `/admin/attachments/${kind}/${attachment.id}`;
             const isImage = attachment.contentType.startsWith("image/");
+            const previewable = canPreview(attachment.contentType);
+            const open = () =>
+              setPreview({
+                key: `stored-${attachment.id}`,
+                name: attachment.fileName,
+                type: attachment.contentType,
+                url: href,
+              });
+            const thumbnail = isImage ? (
+              // Unoptimized on purpose: /_next/image would fetch this
+              // without the session cookie and be turned away.
+              <Image src={href} alt="" width={40} height={40} unoptimized className="size-full object-cover" />
+            ) : (
+              <FileText size={16} aria-hidden="true" className="text-text-muted" />
+            );
+            const thumbnailClass =
+              "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-surface-2";
             return (
               <li key={attachment.id} className="flex items-center gap-3 py-2.5">
-                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-surface-2">
-                  {isImage ? (
-                    // Unoptimized on purpose: /_next/image would fetch this
-                    // without the session cookie and be turned away.
-                    <Image src={href} alt="" width={40} height={40} unoptimized className="size-full object-cover" />
-                  ) : (
-                    <FileText size={16} aria-hidden="true" className="text-text-muted" />
-                  )}
-                </div>
+                {previewable ? (
+                  <button
+                    type="button"
+                    onClick={open}
+                    aria-label={`Preview ${attachment.fileName}`}
+                    className={`${thumbnailClass} transition-colors duration-200 hover:border-border-strong`}
+                  >
+                    {thumbnail}
+                  </button>
+                ) : (
+                  <div className={thumbnailClass}>{thumbnail}</div>
+                )}
                 <div className="min-w-0 flex-1">
-                  <a href={href} download className="erp-link break-all text-sm">
-                    {attachment.fileName}
-                  </a>
+                  {previewable ? (
+                    <button type="button" onClick={open} className="erp-link break-all text-left text-sm">
+                      {attachment.fileName}
+                    </button>
+                  ) : (
+                    <a href={href} download className="erp-link break-all text-sm">
+                      {attachment.fileName}
+                    </a>
+                  )}
                   <p className="text-xs text-text-muted">
                     {formatFileSize(attachment.sizeBytes)} · {formatTimestamp(attachment.uploadedAt)}
                     {attachment.uploadedByName && ` · ${attachment.uploadedByName}`}
                   </p>
                 </div>
+                {previewable && (
+                  <button
+                    type="button"
+                    onClick={open}
+                    aria-label={`Preview ${attachment.fileName}`}
+                    title="Preview"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-text-muted transition-colors duration-200 hover:bg-surface-2 hover:text-text"
+                  >
+                    <Eye size={15} aria-hidden="true" />
+                  </button>
+                )}
                 <a
                   href={href}
                   download
+                  title="Download"
                   aria-label={`Download ${attachment.fileName}`}
                   className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-text-muted transition-colors duration-200 hover:bg-surface-2 hover:text-text"
                 >
@@ -360,6 +425,7 @@ export function AttachmentPanel({
           })}
         </ul>
       )}
+      {preview && <FilePreview key={preview.key} target={preview} onClose={() => setPreview(null)} />}
 
       <form {...formProps} className="mt-4 grid gap-3">
         <FormMessage state={state} />

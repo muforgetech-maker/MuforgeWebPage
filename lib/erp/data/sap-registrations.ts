@@ -15,7 +15,8 @@ import {
 /*
  * SAP training registrations. Applicants create them from the public site
  * (no login); everything else is the admissions team in the ERP, and every
- * caller of those functions has already passed requireRole("admin").
+ * caller of those functions has already passed requireRole() for an
+ * administrator or SAP teacher (deleting, exporting: administrators only).
  */
 
 export type SapApplicant = SapRegistrationInput & {
@@ -40,7 +41,7 @@ export type SapApplicantListRow = Pick<
   | "marketingSource"
   | "enrollmentStatus"
   | "createdAt"
->;
+> & { batchName: string | null };
 
 const COLUMNS = `
   id, registration_number AS "registrationNumber", full_name AS "fullName",
@@ -252,7 +253,8 @@ export async function listSapApplicants(filters: SapFilters) {
     `SELECT id, registration_number AS "registrationNumber", full_name AS "fullName", email, phone,
             applicant_category AS "applicantCategory", course_selection AS "courseSelection",
             sap_knowledge AS "sapKnowledge", marketing_source AS "marketingSource",
-            enrollment_status AS "enrollmentStatus", created_at AS "createdAt"
+            enrollment_status AS "enrollmentStatus", created_at AS "createdAt",
+            (SELECT b.name FROM sap_batches b WHERE b.id = sap_applicants.batch_id) AS "batchName"
        FROM sap_applicants ${where.sql}
       ORDER BY created_at DESC, id DESC
       LIMIT ${SAP_LIST_LIMIT + 1}`,

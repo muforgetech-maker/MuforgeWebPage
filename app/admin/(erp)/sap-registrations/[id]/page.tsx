@@ -2,28 +2,31 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Mail, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { setApplicantBatch } from "@/app/admin/_actions/sap-batches";
 import { removeSapApplicant, saveSapFollowUp } from "@/app/admin/_actions/sap-registrations";
 import { ActionButton } from "@/components/erp/action-button";
 import { DetailRow, PageHeader } from "@/components/erp/ui";
 import { requireRole } from "@/lib/erp/auth";
+import { batchChoices, getApplicantBatchId } from "@/lib/erp/data/sap-batches";
 import { getSapApplicant, type SapApplicant } from "@/lib/erp/data/sap-registrations";
 import { formatDate, formatTimestamp } from "@/lib/erp/dates";
 import { parseId } from "@/lib/erp/form";
 import { isExperienced } from "@/lib/sap/registration";
 import { StatusBadge } from "../status-badge";
+import { BatchAssignForm } from "./batch-assign-form";
 import { FollowUpForm, PrintButton } from "./follow-up-form";
 
 async function loadApplicant(params: PageProps<"/admin/sap-registrations/[id]">["params"]) {
-  await requireRole("admin");
+  const user = await requireRole("admin", "sap_teacher");
   const id = parseId((await params).id);
-  return id ? await getSapApplicant(id) : null;
+  return { user, applicant: id ? await getSapApplicant(id) : null };
 }
 
 // Renders per request behind the login; see the ERP layout.
 export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/admin/sap-registrations/[id]">): Promise<Metadata> {
-  const applicant = await loadApplicant(params);
+  const { applicant } = await loadApplicant(params);
   return { title: applicant ? `${applicant.fullName} · ${applicant.registrationNumber}` : "SAP registration" };
 }
 
@@ -74,10 +77,12 @@ function educationRows(a: SapApplicant): [string, ReactNode][] {
 }
 
 export default async function SapApplicantPage({ params }: PageProps<"/admin/sap-registrations/[id]">) {
-  const applicant = await loadApplicant(params);
+  const { user, applicant } = await loadApplicant(params);
   if (!applicant) notFound();
   const a = applicant;
   const whatsapp = a.whatsapp || a.phone;
+  const batchId = await getApplicantBatchId(a.id);
+  const choices = await batchChoices(batchId);
 
   return (
     <>
@@ -109,14 +114,17 @@ export default async function SapApplicantPage({ params }: PageProps<"/admin/sap
               Email
             </a>
             <PrintButton />
-            <ActionButton
-              action={removeSapApplicant.bind(null, a.id)}
-              confirmMessage={`Permanently delete ${a.fullName} (${a.registrationNumber})? This can’t be undone.`}
-              className="erp-button-danger"
-            >
-              <Trash2 size={16} aria-hidden="true" />
-              Delete
-            </ActionButton>
+            {/* Deleting a registration is for administrators only; see removeSapApplicant. */}
+            {user.role === "admin" && (
+              <ActionButton
+                action={removeSapApplicant.bind(null, a.id)}
+                confirmMessage={`Permanently delete ${a.fullName} (${a.registrationNumber})? This can’t be undone.`}
+                className="erp-button-danger"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete
+              </ActionButton>
+            )}
           </>
         }
       />
@@ -182,11 +190,14 @@ export default async function SapApplicantPage({ params }: PageProps<"/admin/sap
           )}
         </div>
 
-        <FollowUpForm
-          action={saveSapFollowUp.bind(null, a.id)}
-          status={a.enrollmentStatus}
-          notes={a.adminNotes}
-        />
+        <div className="grid gap-6">
+          <FollowUpForm
+            action={saveSapFollowUp.bind(null, a.id)}
+            status={a.enrollmentStatus}
+            notes={a.adminNotes}
+          />
+          <BatchAssignForm action={setApplicantBatch.bind(null, a.id)} batchId={batchId} choices={choices} />
+        </div>
       </div>
     </>
   );

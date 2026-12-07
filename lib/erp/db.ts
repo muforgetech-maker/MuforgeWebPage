@@ -306,6 +306,7 @@ export const TABLES = [
   "expenses",
   "expense_attachments",
   "sap_registration_sequences",
+  "sap_batches",
   "sap_applicants",
   "audit_log",
 ] as const;

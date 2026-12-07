@@ -17,7 +17,7 @@ export async function saveSapFollowUp(
   _state: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const admin = await requireRole("admin");
+  const admin = await requireRole("admin", "sap_teacher");
   const form = new FormReader(formData);
   const status = form.oneOf("status", enrollmentStatuses, { label: "A status" });
   const notes = form.text("notes", { label: "Notes", max: 5000 });

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { LogOut } from "lucide-react";
 import { logout } from "@/app/admin/_actions/auth";
 import { ErpNav, ErpSidebar } from "@/components/erp/sidebar";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireUser } from "@/lib/erp/auth";
 import { roleLabels } from "@/lib/erp/roles";
 
 /*
@@ -39,14 +39,14 @@ export default function ErpLayout({ children }: LayoutProps<"/admin">) {
   );
 }
 
-/** The signed-in user's menu: accountants don't see administrator areas. */
+/** The signed-in user's menu: each role sees only the areas it can open. */
 async function RoleNav() {
-  const admin = await requireAdmin();
+  const admin = await requireUser();
   return <ErpNav role={admin.role} />;
 }
 
 async function AccountPanel() {
-  const admin = await requireAdmin();
+  const admin = await requireUser();
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">

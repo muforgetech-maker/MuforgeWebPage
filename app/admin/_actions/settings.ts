@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createSession, requireAdmin, requireRole } from "@/lib/erp/auth";
+import { createSession, requireRole, requireUser } from "@/lib/erp/auth";
 import { updateSettings, type Settings } from "@/lib/erp/data/settings";
 import {
   changeOwnPassword,
@@ -156,9 +156,14 @@ export async function addUser(_state: ActionState, formData: FormData): Promise<
   );
 }
 
-export async function changeUserRole(userId: number, role: unknown): Promise<ActionState> {
+export async function changeUserRole(
+  userId: number,
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const admin = await requireRole("admin");
-  if (!isRole(role)) return errorState("Choose administrator or accountant.");
+  const role = formData.get("role");
+  if (!isRole(role)) return errorState("Choose what they can access.");
   try {
     await setUserRole(admin.id, userId, role);
   } catch (error) {
@@ -166,7 +171,7 @@ export async function changeUserRole(userId: number, role: unknown): Promise<Act
     throw error;
   }
   revalidatePath("/admin/settings/users");
-  return { status: "success" };
+  return successState(`Access changed to ${roleLabels[role].toLowerCase()}.`);
 }
 
 export async function toggleUserActive(userId: number, active: boolean): Promise<ActionState> {
@@ -197,7 +202,7 @@ export async function resetUserPassword(
 }
 
 export async function changeMyPassword(_state: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = await requireAdmin();
+  const admin = await requireUser();
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
   const confirm = String(formData.get("confirm") ?? "");

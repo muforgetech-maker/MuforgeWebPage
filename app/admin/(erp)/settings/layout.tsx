@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { PageHeader } from "@/components/erp/ui";
-import { requireAdmin } from "@/lib/erp/auth";
+import { requireUser } from "@/lib/erp/auth";
 import { SettingsTabs } from "./settings-tabs";
 
 export default function SettingsLayout({ children }: LayoutProps<"/admin/settings">) {
   return (
     <div className="max-w-4xl">
-      {/* Accountants reach only their password page here; see requireRole. */}
+      {/* Accountants and SAP teachers reach only their password page here; see requireRole. */}
       <Suspense fallback={<div className="mb-6 h-[7.25rem]" aria-hidden="true" />}>
         <SettingsHeader />
       </Suspense>
@@ -16,7 +16,7 @@ export default function SettingsLayout({ children }: LayoutProps<"/admin/setting
 }
 
 async function SettingsHeader() {
-  const { role } = await requireAdmin();
+  const { role } = await requireUser();
   return (
     <>
       <PageHeader

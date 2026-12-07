@@ -64,6 +64,15 @@ const MIGRATIONS = [
     file: "0007_user_roles.sql",
     columns: [["users", "role"]],
   },
+  {
+    file: "0008_sap_batches.sql",
+    tables: ["sap_batches"],
+    columns: [["sap_applicants", "batch_id"]],
+  },
+  {
+    file: "0009_sap_teacher_role.sql",
+    checks: [["users_role_check", "sap_teacher"]],
+  },
 ];
 
 let env;
@@ -105,6 +114,10 @@ try {
   const functions = new Set((await q(
     `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'`,
   )).map((r) => r.proname));
+  const checks = new Map((await q(
+    `SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+      WHERE contype = 'c' AND connamespace = 'public'::regnamespace`,
+  )).map((r) => [r.conname, r.def]));
   const hasStorage = (await q(`SELECT to_regclass('storage.buckets') IS NOT NULL AS ok`))[0].ok;
   const buckets = hasStorage ? await q(`SELECT id, public FROM storage.buckets`) : [];
 
@@ -115,6 +128,7 @@ try {
       ...(migration.tables ?? []).filter((t) => !tables.has(t)).map((t) => `table ${t}`),
       ...(migration.columns ?? []).filter(([t, c]) => !columns.has(`${t}.${c}`)).map(([t, c]) => `column ${t}.${c}`),
       ...(migration.functions ?? []).filter((f) => !functions.has(f)).map((f) => `function ${f}()`),
+      ...(migration.checks ?? []).filter(([n, text]) => !checks.get(n)?.includes(text)).map(([n, text]) => `${text} in ${n}`),
       ...(migration.bucket && !buckets.some((b) => b.id === migration.bucket) ? [`storage bucket ${migration.bucket}`] : []),
     ];
     if (missing.length === 0) {
@@ -153,7 +167,7 @@ try {
            FROM users GROUP BY role ORDER BY role`,
       );
       for (const r of roles) {
-        console.log(`      ${r.role.padEnd(10)} ${r.active} active${r.total > r.active ? `, ${r.total - r.active} deactivated` : ""}`);
+        console.log(`      ${r.role.padEnd(12)} ${r.active} active${r.total > r.active ? `, ${r.total - r.active} deactivated` : ""}`);
       }
       if (!roles.some((r) => r.role === "admin" && r.active > 0)) {
         bad("No active administrator: nobody can manage users or settings");

@@ -27,7 +27,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "SAP Registrations" };
 
 export default async function SapRegistrationsPage({ searchParams }: PageProps<"/admin/sap-registrations">) {
-  await requireRole("admin");
+  const user = await requireRole("admin", "sap_teacher");
   const filters = readSapFilters(await searchParams);
   const [rows, metrics] = await Promise.all([listSapApplicants(filters), sapMetrics()]);
   const truncated = rows.length > SAP_LIST_LIMIT;
@@ -48,16 +48,19 @@ export default async function SapRegistrationsPage({ searchParams }: PageProps<"
           </>
         }
         actions={
-          <>
-            <Link href="/admin/sap-registrations/analytics" className="erp-button-secondary">
-              <ChartColumn size={16} aria-hidden="true" />
-              Analytics
-            </Link>
-            <a href={`/admin/export/sap-registrations${sapFiltersQuery(filters)}`} className="erp-button">
-              <Download size={16} aria-hidden="true" />
-              Export CSV
-            </a>
-          </>
+          // Analytics and the CSV export are for administrators only.
+          user.role === "admin" && (
+            <>
+              <Link href="/admin/sap-registrations/analytics" className="erp-button-secondary">
+                <ChartColumn size={16} aria-hidden="true" />
+                Analytics
+              </Link>
+              <a href={`/admin/export/sap-registrations${sapFiltersQuery(filters)}`} className="erp-button">
+                <Download size={16} aria-hidden="true" />
+                Export CSV
+              </a>
+            </>
+          )
         }
       />
 
@@ -145,6 +148,7 @@ export default async function SapRegistrationsPage({ searchParams }: PageProps<"
                   <th>Type</th>
                   <th>SAP experience</th>
                   <th>Source</th>
+                  <th>Batch</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -169,6 +173,7 @@ export default async function SapRegistrationsPage({ searchParams }: PageProps<"
                     <td className="text-text-muted">{row.applicantCategory}</td>
                     <td className="text-text-muted">{row.sapKnowledge}</td>
                     <td className="text-text-muted">{row.marketingSource}</td>
+                    <td className="text-text-muted">{row.batchName ?? "—"}</td>
                     <td>
                       <StatusBadge status={row.enrollmentStatus} />
                     </td>

@@ -12,12 +12,13 @@ import {
 } from "@/lib/erp/constants";
 import { all, one, run } from "@/lib/erp/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/erp/password";
-import type { Role } from "@/lib/erp/roles";
+import { homeFor, MONEY_ROLES, type Role } from "@/lib/erp/roles";
 
 /*
  * Data Access Layer for authentication. Every ERP page, Server Action and
- * Route Handler calls requireAdmin() itself, close to the data. proxy.ts
- * only does a fast cookie-presence redirect and is not a security boundary.
+ * Route Handler calls requireUser(), requireAdmin() or requireRole() itself,
+ * close to the data. proxy.ts only does a fast cookie-presence redirect and
+ * is not a security boundary.
  *
  * The cookie holds a random 256-bit token; the database stores only its
  * SHA-256, so a leaked database copy cannot be replayed as a login.
@@ -57,24 +58,37 @@ export const getCurrentAdmin = cache(async (): Promise<AdminUser | null> => {
 
 /**
  * Any signed-in ERP user, whatever their role, or a redirect to the login
- * page. Guards the money side of the ERP, which accountants share.
+ * page. Guards only what every role shares: the ERP shell and the user's own
+ * password page.
  */
-export async function requireAdmin(): Promise<AdminUser> {
+export async function requireUser(): Promise<AdminUser> {
   const user = await getCurrentAdmin();
   if (!user) redirect(LOGIN_PATH);
   return user;
 }
 
 /**
- * A signed-in user with this role. Anyone else is sent to the dashboard,
- * the one ERP page every role can open. Guards SAP registrations, settings,
- * users and backups, which only administrators may reach; call it in every
+ * A signed-in user who works on the money side (administrators and
+ * accountants). Guards the dashboard, invoices, challans, clients, payments,
+ * expenses, reports and their downloads; anyone else, such as an SAP
+ * teacher, is sent to their own home page.
+ */
+export async function requireAdmin(): Promise<AdminUser> {
+  const user = await requireUser();
+  if (!(MONEY_ROLES as readonly Role[]).includes(user.role)) redirect(homeFor(user.role));
+  return user;
+}
+
+/**
+ * A signed-in user with one of these roles. Anyone else is sent to their
+ * role's home page. Guards SAP training (administrators and SAP teachers)
+ * and settings, users and backups (administrators only); call it in every
  * page, Server Action and Route Handler of those areas, since hiding their
  * links protects nothing.
  */
-export async function requireRole(role: Role): Promise<AdminUser> {
-  const user = await requireAdmin();
-  if (user.role !== role) redirect("/admin");
+export async function requireRole(...roles: [Role, ...Role[]]): Promise<AdminUser> {
+  const user = await requireUser();
+  if (!roles.includes(user.role)) redirect(homeFor(user.role));
   return user;
 }
 
